@@ -1,0 +1,8 @@
+node_modules/
+.npm-cache/
+.next/
+.env*
+!.env.example
+demo/workspaces/
+demo/reprobot-*/
+*.tsbuildinfo

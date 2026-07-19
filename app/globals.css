@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { box-sizing: border-box; }
+html { background: #080b0d; }
+body { margin: 0; min-height: 100vh; background: #080b0d; font-family: Arial, Helvetica, sans-serif; }
+button, input { font: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid #9dffc2; outline-offset: 2px; }
+::selection { background: rgba(157, 255, 194, .24); }
+
+.log-row { display: flex; gap: .75rem; border-radius: .75rem; border: 1px solid rgba(255,255,255,.055); background: rgba(255,255,255,.018); padding: .7rem .75rem; }
+.log-row:hover { background: rgba(255,255,255,.035); }
+.log-error { border-color: rgba(251,113,133,.24); background: rgba(251,113,133,.055); }
+.log-icon { display: grid; height: 1.5rem; width: 1.5rem; flex: 0 0 auto; place-items: center; border-radius: .45rem; background: rgba(157,255,194,.08); color: #a7f3c6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+.log-error .log-icon { background: rgba(251,113,133,.12); color: #fda4af; }
+.log-output { margin: .65rem 0 0; max-height: 220px; overflow: auto; border-radius: .6rem; border: 1px solid rgba(255,255,255,.07); background: #070a0c; padding: .7rem; white-space: pre-wrap; color: #aab5bf; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.55; }
+.section-label { margin: 0 0 .45rem; color: #667380; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.code-shell { overflow: hidden; border: 1px solid rgba(255,255,255,.085); border-radius: .75rem; background: #070a0c; }
+.code-caption { border-bottom: 1px solid rgba(255,255,255,.07); padding: .48rem .7rem; color: #667380; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.code-shell pre { margin: 0; max-height: 250px; overflow: auto; padding: .55rem 0; white-space: pre; }
+.code-shell code { display: block; color: #cdd6df; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.65; }
+.code-line { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); min-height: 1.65em; padding-right: .8rem; }
+.line-number { user-select: none; padding-right: .65rem; color: #46515b; text-align: right; }
+.syntax-keyword { color: #c4a7ff; }.syntax-string { color: #9dffc2; }.syntax-number { color: #f6bf78; }.syntax-comment { color: #687682; }
+.command-chip { overflow-x: auto; border: 1px solid rgba(157,255,194,.12); border-radius: .65rem; background: rgba(157,255,194,.045); padding: .7rem .8rem; color: #d2f8dd; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; white-space: nowrap; }
+.command-chip span { margin-right: .55rem; color: #9dffc2; }
+.diff-shell code { padding: 0; }.diff-shell pre { padding: .5rem 0; }.diff-line { display: block; padding: 0 .8rem; white-space: pre; }.diff-add { background: rgba(74,222,128,.11); color: #b7f7ca; }.diff-remove { background: rgba(251,113,133,.10); color: #fecdd3; }
+.status-green { border-color: rgba(134,239,172,.26); background: rgba(134,239,172,.075); color: #b9f8cf; }.status-red { border-color: rgba(253,164,175,.24); background: rgba(253,164,175,.07); color: #fecdd3; }.status-amber { border-color: rgba(253,230,138,.24); background: rgba(253,230,138,.07); color: #fdebb0; }
