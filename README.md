@@ -1,86 +1,127 @@
-# ReproBot
+# ReproBot 🐛→✅
 
-ReproBot turns a GitHub issue report into a minimal, executable, and evidence-backed bug reproduction. It fetches the issue context, shallow-clones the repository, lets GPT-5.6 inspect the relevant code through constrained tools, writes a repro script, runs it, and streams the complete investigation back to the browser.
+**Turn a GitHub issue report into a verified, executable bug reproduction.**
+
+[![OpenAI Build Week](https://img.shields.io/badge/OpenAI-Build%20Week%202026-74aa9c)](https://openai.devpost.com/)
+[![Built with Codex](https://img.shields.io/badge/built%20with-Codex%20%2B%20GPT--5.6-10a37f)](#built-with-codex-and-gpt-56)
+[![Next.js 14](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
+[![Demo video](https://img.shields.io/badge/demo-YouTube-red)](https://youtu.be/RJqRyzjNonU)
+
+Every maintainer knows the pain: *"it crashes sometimes"* — no version, no snippet, no way to run it. ReproBot closes the gap between a vague bug report and proof. Paste an issue URL; a GPT-5.6 agent reads the issue, clones the repository, writes the **smallest possible reproduction script**, **actually executes it** in a sandbox, and iterates until the observed failure matches the report. You get evidence, not speculation.
+
+▶️ **[Watch the 2-minute demo](https://youtu.be/RJqRyzjNonU)**
+
+| | |
+|---|---|
+| ![Home](docs/screenshot-home.png) | ![Verdict](docs/screenshot-verdict.png) |
+| *Paste an issue + optional version ref* | *Verified verdict: repro script, real output, suggested fix* |
+
+## Quickstart
+
+```bash
+git clone https://github.com/developwithsourav/reprobot
+cd reprobot
+npm install
+npm run dev        # open http://localhost:3000
+```
+
+Pick ONE agent backend:
+
+- **Codex CLI (free with a ChatGPT plan):** `npm i -g @openai/codex && codex login` — used automatically when no API key is set.
+- **OpenAI API:** put `OPENAI_API_KEY=...` in `.env.local`.
+
+No key and no CLI? Set `DEMO_MODE=1` in `.env.local` to replay a real recorded run deterministically.
+
+**Try these real, verified demo issues:**
+
+| Issue | Pin ref | Bug |
+|---|---|---|
+| [more-itertools#561](https://github.com/more-itertools/more-itertools/issues/561) | `v8.10.0` | `zip_broadcast(strict=True)` silently returns wrong data instead of raising |
+| [dateutil#233](https://github.com/dateutil/dateutil/issues/233) | `2.5.2` | Parsing an unambiguous date raises `ValueError: month must be in 1..12` |
+| [lodash#2768](https://github.com/lodash/lodash/issues/2768) | `4.16.4` | `_.isFunction(async function(){})` returns `false` |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[GitHub issue URL + ref] --> B[Fetch issue and comments]
+    B --> C[Shallow-clone repo into temp workspace]
+    C --> D{GPT-5.6 agent loop}
+    D -->|list_dir / read_file| D
+    D -->|write_repro| E[repro.py / repro.js]
+    E -->|run_repro in sandbox| F[Captured stdout / stderr / exit code]
+    F -->|compare vs report| D
+    D -->|finish| G[Verdict: Reproduced / Not reproduced / Needs info + suggested fix]
+```
+
+The agent's key discipline: **a reproduction only counts if the script ran and its observed failure matches the report** — including "wrong value with exit code 0" bugs. If it can't confirm within six investigation rounds, it says so honestly.
 
 ## Features
 
-- Accepts a public GitHub issue URL and an optional branch/tag ref.
+- Accepts a public GitHub issue URL and an optional branch/tag ref (pin the version the reporter actually used).
 - Fetches the issue body plus up to ten recent comments from GitHub.
 - Shallow-clones the repository into a temporary workspace.
-- Gives the agent constrained file, install, write, and execution tools.
-- Requires a real execution before it can mark a report as reproduced.
-- Treats incorrect values as failures even if the process exits with code `0`.
-- Streams inspection, tool calls, output, and a structured verdict over SSE.
-- Returns the minimal script, run command, observed output, explanation, and an optional unified-diff-style fix proposal.
-- Includes demo recording/replay controls with `RECORD_DEMO=1` and `DEMO_MODE=1`.
-
-## Install and run
-
-```bash
-npm install
-```
-
-Create `.env.local` from the example. You can use either a logged-in Codex CLI or an OpenAI API key.
-
-```bash
-# Optional: raises GitHub rate limits and can read issue metadata available to the token.
-GITHUB_TOKEN=
-```
-
-Then start the app:
-
-```bash
-npm run dev
-```
-
-Open `http://localhost:3000`, paste an issue URL, optionally provide a git ref, and select **Reproduce**.
-
-Example issue URL format:
-
-```text
-https://github.com/pallets/flask/issues/5793
-https://github.com/owner/repository/issues/123
-```
+- Gives the agent constrained file, install, write, and execution tools (allowlist-only commands, timeouts, output caps, path containment).
+- Requires a real execution before it can mark a report as reproduced; wrong values count as failures even at exit code `0`.
+- Streams inspection, tool calls, output, and a structured verdict over SSE into a live agent log.
+- Returns the minimal script, run command, observed output, explanation, an optional unified-diff fix proposal, and a one-click "copy as issue comment".
+- Demo recording/replay via `RECORD_DEMO=1` and `DEMO_MODE=1`.
 
 ## Two ways to run the agent
 
 ### Codex CLI backend
 
-The Codex backend is free with a ChatGPT plan and is a great option for users who do not have OpenAI API credits. Install and authenticate the CLI once:
+Free with a ChatGPT plan — great if you have no API credits:
 
 ```bash
 npm i -g @openai/codex
 codex login
 ```
 
-When `OPENAI_API_KEY` is absent, ReproBot automatically uses Codex CLI if `codex --version` succeeds. It runs `codex exec` inside the temporary cloned workspace and streams its JSONL events to the same UI.
+When `OPENAI_API_KEY` is absent, ReproBot automatically uses Codex CLI if `codex --version` succeeds. It runs `codex exec` inside the temporary cloned workspace and streams its JSONL events into the same UI.
 
 ### OpenAI API backend
 
-To use the existing OpenAI function-calling backend, add this to `.env.local`:
-
 ```bash
+# .env.local
 OPENAI_API_KEY=your_key_here
-# Optional: defaults to gpt-5.6
-OPENAI_MODEL=gpt-5.6
+OPENAI_MODEL=gpt-5.6   # optional, default
 ```
 
-By default, ReproBot chooses the OpenAI backend whenever this key is set; otherwise it chooses Codex CLI. Set `REPRO_BACKEND=codex` or `REPRO_BACKEND=openai` to express a preference. If the preferred backend is unavailable but the other is usable, ReproBot transparently uses the available backend.
+ReproBot picks the OpenAI backend whenever the key is set; otherwise Codex CLI. Force a choice with `REPRO_BACKEND=codex` or `REPRO_BACKEND=openai`; if the preferred backend is unavailable but the other works, it falls back transparently.
 
-## Demo mode
+Optional: `GITHUB_TOKEN` raises GitHub API rate limits.
 
-Set `RECORD_DEMO=1` to append streamed events to `demo/recorded.json` as JSON Lines. Set `DEMO_MODE=1` to skip live API work and replay that recording with natural pacing. This is useful for a deterministic product demo.
+## Architecture
+
+| Module | Responsibility |
+|---|---|
+| `lib/github.ts` | Issue/comment fetching, shallow clone at pinned ref |
+| `lib/agent.ts` | GPT-5.6 tool-calling loop (Responses API): `list_dir`, `read_file`, `setup_workspace`, `write_repro`, `run_repro`, `finish` |
+| `lib/codexBackend.ts` | Same contract, powered by `codex exec --json` (JSONL event mapping, verdict extraction) |
+| `lib/sandbox.ts` | Subprocess execution: Windows-safe process-tree kills, timeouts, 10 KB output caps |
+| `app/api/analyze/route.ts` | SSE streaming, cancellation, demo record/replay, workspace cleanup |
+| `components/reprobot-app.tsx` | Live agent log + verdict card UI |
 
 ## Security note
 
-ReproBot executes repository code locally in subprocesses. Its agent command tools are intentionally allowlisted and all commands run from a temporary cloned workspace, but this is still a developer-machine tool: only analyze repositories you are comfortable cloning and executing. Use a disposable VM or container for untrusted repositories.
+ReproBot executes repository code locally in subprocesses. Command tools are intentionally allowlisted (`pip/npm install` for setup, `repro.*` scripts for execution) and everything runs from a temporary cloned workspace — but this is still a developer-machine tool: only analyze repositories you are comfortable cloning and executing. Use a disposable VM or container for untrusted repositories.
 
 ## Limitations
 
 - Repositories requiring credentials, services, browsers, GPUs, or non-allowlisted setup commands may not reproduce.
-- Cloning uses a depth-one checkout, so historical commit refs may need a branch/tag that supports shallow cloning.
+- Depth-one checkout: historical refs must be branch/tag names.
 - The agent is limited to six investigation rounds and may return `needs_info` when an issue lacks actionable details.
-- GitHub’s unauthenticated API limits apply when `GITHUB_TOKEN` is not configured.
+- GitHub's unauthenticated API limits apply without `GITHUB_TOKEN`.
+
+## Team
+
+Built for **OpenAI Build Week 2026** (Developer Tools track) by:
+
+- **Sourav Upadhyay** — [@developwithsourav](https://github.com/developwithsourav) — product design, agent/verification design, testing, demo
+- **Manish Joshi** — teammate & co-designer
+
+We designed the product, made the engineering and safety decisions, curated and verified the demo issues, and directed the build — with Codex doing the code generation, as this hackathon intends. Details below.
 
 ## Built with Codex and GPT-5.6
 
