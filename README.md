@@ -118,7 +118,7 @@ ReproBot executes repository code locally in subprocesses. Command tools are int
 
 Built for **OpenAI Build Week 2026** (Developer Tools track) by:
 
-- **Sourav Upadhyay** — [@developwithsourav](https://github.com/developwithsourav) — product design, agent/verification design, testing, demo
+- **Sourav Kumar** — [@developwithsourav](https://github.com/developwithsourav) — product design, agent/verification design, testing, demo
 - **Manish Joshi** — teammate & co-designer
 
 We designed the product, made the engineering and safety decisions, curated and verified the demo issues, and directed the build — with Codex doing the code generation, as this hackathon intends. Details below.
